@@ -114,6 +114,7 @@ body {
 
 input[type="text"],
 input[type="tel"],
+input[type="date"],
 textarea {
     width: 100%;
     padding: 12px;
@@ -131,6 +132,20 @@ textarea {
 /* =========================================================
    FOTOS
 ========================================================= */
+
+.colunas-fotos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.coluna-fotos {
+    min-width: 0;
+}
+
+.coluna-fotos .visualizacao-etiqueta {
+    border-radius: 8px;
+}
 
 .acoes-fotos {
     display: grid;
@@ -174,57 +189,50 @@ textarea {
 }
 
 
-.galeria {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-    margin-top: 12px;
+.par-titulo {
+    margin-top: 18px;
+    color: #17365d;
+    font-size: 14px;
+    font-weight: bold;
 }
 
-.foto {
-    position: relative;
-    background: white;
-    border: 1px solid #d8e0ea;
-    border-radius: 9px;
-    overflow: hidden;
-    padding-bottom: 8px;
+.par-fotos .visualizacao-par {
+    margin-top: 6px;
 }
 
-.foto img {
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
-    object-fit: cover;
+.foto-controles {
+    display: flex;
+    gap: 6px;
+    padding: 6px 6px 0;
 }
 
-.legenda {
+.foto-controles button {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0;
+    background: #e6eef8;
+    color: #17365d;
+    font-size: 18px;
+}
+
+.foto-controles button:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.foto-controles .remover {
+    background: #fee4e2;
+    color: #b42318;
+}
+
+input.legenda {
     width: calc(100% - 12px);
-    margin: 7px 6px 0;
+    margin: 6px;
     padding: 8px;
     border: 1px solid #c7d0db;
     border-radius: 7px;
-    font-size: 13px;
-}
-
-.remover {
-    position: absolute;
-    right: 5px;
-    top: 5px;
-
-    width: 34px;
-    height: 34px;
-
-    padding: 0;
-
-    border: none;
-    border-radius: 50%;
-
-    background: #b42318;
-    color: white;
-
-    font-size: 20px;
-
-    cursor: pointer;
+    font-size: 16px;
 }
 
 .nota,
@@ -448,14 +456,6 @@ button {
 }
 
 
-@media (min-width: 650px) {
-
-    .galeria {
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-}
-
 @media (max-width: 500px) {
 
     .acoes-fotos {
@@ -497,7 +497,7 @@ class="novo">
 </div>
 
 <div class="versao">
-Versão 6.4
+Versão 6.5
 </div>
 
 </section>
@@ -560,8 +560,18 @@ type="text"
 required>
 
 
+<label class="campo" for="dataInspecao">
+6. Data da inspeção *
+</label>
+
+<input
+id="dataInspecao"
+type="date"
+required>
+
+
 <label class="campo" for="descricao">
-8. Descrição da Atividade *
+7. Descrição da Atividade *
 </label>
 
 <textarea
@@ -574,8 +584,16 @@ required></textarea>
 <section class="card">
 
 <h2>
-6. Imagens ANTES
+8. Imagens ANTES e DEPOIS
 </h2>
+
+<div class="colunas-fotos">
+
+<div class="coluna-fotos">
+
+<div class="visualizacao-etiqueta antes">
+ANTES
+</div>
 
 <div class="acoes-fotos">
 
@@ -606,29 +624,19 @@ multiple>
 
 </div>
 
-<div class="nota">
-Você pode tirar novas fotos ou selecionar várias imagens existentes.
-</div>
-
 <div
 id="contadorAntes"
 class="contador">
 0 fotos
 </div>
 
-<div
-id="galeriaAntes"
-class="galeria">
 </div>
 
-</section>
+<div class="coluna-fotos">
 
-
-<section class="card">
-
-<h2>
-7. Imagens DEPOIS
-</h2>
+<div class="visualizacao-etiqueta depois">
+DEPOIS
+</div>
 
 <div class="acoes-fotos">
 
@@ -659,19 +667,21 @@ multiple>
 
 </div>
 
-<div class="nota">
-Você pode tirar novas fotos ou selecionar várias imagens existentes.
-</div>
-
 <div
 id="contadorDepois"
 class="contador">
 0 fotos
 </div>
 
-<div
-id="galeriaDepois"
-class="galeria">
+</div>
+
+</div>
+
+<div class="nota">
+As fotos formam pares pela ordem, como sairão no relatório. Use ↑ e ↓ para mover uma foto para outro par.
+</div>
+
+<div id="paresFotos">
 </div>
 
 </section>
@@ -776,7 +786,7 @@ Relatório de Inspeção de Segurança
 <br>
 
 <strong>
-Versão 6.4
+Versão 6.5
 </strong>
 
 </div>
@@ -818,6 +828,9 @@ const contato =
 
 const empresa =
     el("empresa");
+
+const dataInspecao =
+    el("dataInspecao");
 
 const descricao =
     el("descricao");
@@ -905,7 +918,7 @@ function atualizarIndicadorModo() {
             "edicao";
 
         modoRelatorioEl.textContent =
-            "✏️ Editando relatório salvo";
+            "✏️ Editando relatório salvo. Para começar outro, toque em Limpar formulário.";
 
     }
     else {
@@ -1247,9 +1260,7 @@ function gerarId() {
 
 function adicionarFotos(
     input,
-    lista,
-    galeriaId,
-    contadorId
+    lista
 ) {
 
     const arquivos =
@@ -1291,178 +1302,324 @@ function adicionarFotos(
         "";
 
 
-    renderizarGaleria(
-        lista,
-        galeriaId,
-        contadorId
-    );
+    renderizarFotos();
 
 }
 
 
-function renderizarGaleria(
+function moverFoto(
     lista,
-    galeriaId,
-    contadorId
+    origem,
+    destino
 ) {
 
-    const galeria =
-        el(galeriaId);
+    const foto =
+        lista[origem];
 
 
-    galeria.innerHTML =
-        "";
+    lista[origem] =
+        lista[destino];
 
 
-    lista.forEach(
-        (foto, index) => {
+    lista[destino] =
+        foto;
 
-            const bloco =
-                document.createElement(
-                    "div"
+
+    renderizarFotos();
+
+}
+
+
+function criarBotaoFoto(
+    texto,
+    descricaoBotao,
+    desativado,
+    acao
+) {
+
+    const botao =
+        document.createElement(
+            "button"
+        );
+
+
+    botao.type =
+        "button";
+
+
+    botao.textContent =
+        texto;
+
+
+    botao.title =
+        descricaoBotao;
+
+
+    botao.setAttribute(
+        "aria-label",
+        descricaoBotao
+    );
+
+
+    botao.disabled =
+        desativado;
+
+
+    botao.addEventListener(
+        "click",
+        acao
+    );
+
+
+    return botao;
+
+}
+
+
+function criarFotoFormulario(
+    lista,
+    index,
+    tipo
+) {
+
+    const foto =
+        lista[index];
+
+
+    const bloco =
+        document.createElement(
+            "div"
+        );
+
+
+    bloco.className =
+        "visualizacao-foto";
+
+
+    const etiqueta =
+        document.createElement(
+            "div"
+        );
+
+
+    etiqueta.className =
+        "visualizacao-etiqueta "
+        +
+        tipo;
+
+
+    etiqueta.textContent =
+        tipo.toUpperCase();
+
+
+    const quadro =
+        document.createElement(
+            "div"
+        );
+
+
+    quadro.className =
+        "visualizacao-quadro";
+
+
+    bloco.appendChild(
+        etiqueta
+    );
+
+
+    bloco.appendChild(
+        quadro
+    );
+
+
+    if (
+        !foto
+    ) {
+
+        quadro.textContent =
+            "Sem foto";
+
+
+        return bloco;
+
+    }
+
+
+    const nomeFoto =
+        "foto "
+        +
+        (index + 1)
+        +
+        " de "
+        +
+        tipo;
+
+
+    const img =
+        document.createElement(
+            "img"
+        );
+
+
+    const url =
+        URL.createObjectURL(
+            foto.blob
+        );
+
+
+    img.alt =
+        nomeFoto;
+
+
+    img.onload =
+        () => {
+
+            URL.revokeObjectURL(
+                url
+            );
+
+        };
+
+
+    img.src =
+        url;
+
+
+    quadro.appendChild(
+        img
+    );
+
+
+    const controles =
+        document.createElement(
+            "div"
+        );
+
+
+    controles.className =
+        "foto-controles";
+
+
+    controles.appendChild(
+        criarBotaoFoto(
+            "↑",
+            "Mover para o par anterior: " + nomeFoto,
+            index === 0,
+            () => {
+
+                moverFoto(
+                    lista,
+                    index,
+                    index - 1
+                );
+
+            }
+        )
+    );
+
+
+    controles.appendChild(
+        criarBotaoFoto(
+            "↓",
+            "Mover para o próximo par: " + nomeFoto,
+            index === lista.length - 1,
+            () => {
+
+                moverFoto(
+                    lista,
+                    index,
+                    index + 1
+                );
+
+            }
+        )
+    );
+
+
+    const remover =
+        criarBotaoFoto(
+            "×",
+            "Remover " + nomeFoto,
+            false,
+            () => {
+
+                lista.splice(
+                    index,
+                    1
                 );
 
 
-            bloco.className =
-                "foto";
+                renderizarFotos();
+
+            }
+        );
 
 
-            const img =
-                document.createElement(
-                    "img"
-                );
+    remover.className =
+        "remover";
 
 
-            const url =
-                URL.createObjectURL(
-                    foto.blob
-                );
+    controles.appendChild(
+        remover
+    );
 
 
-            img.src =
-                url;
+    const legenda =
+        document.createElement(
+            "input"
+        );
 
 
-            img.alt =
-                "Foto "
-                +
-                (index + 1);
+    legenda.type =
+        "text";
 
 
-            img.onload =
-                () => {
-
-                    URL.revokeObjectURL(
-                        url
-                    );
-
-                };
+    legenda.className =
+        "legenda";
 
 
-            const legenda =
-                document.createElement(
-                    "input"
-                );
+    legenda.placeholder =
+        "Legenda opcional";
 
 
-            legenda.type =
-                "text";
+    legenda.value =
+        foto.legenda || "";
 
 
-            legenda.className =
-                "legenda";
+    legenda.addEventListener(
+        "input",
+        () => {
 
-
-            legenda.placeholder =
-                "Legenda opcional";
-
-
-            legenda.value =
-                foto.legenda || "";
-
-
-            legenda.addEventListener(
-                "input",
-                () => {
-
-                    foto.legenda =
-                        legenda.value;
-
-                }
-            );
-
-
-            const remover =
-                document.createElement(
-                    "button"
-                );
-
-
-            remover.type =
-                "button";
-
-
-            remover.className =
-                "remover";
-
-
-            remover.textContent =
-                "×";
-
-
-            remover.title =
-                "Remover foto";
-
-
-            remover.addEventListener(
-                "click",
-                () => {
-
-                    lista.splice(
-                        index,
-                        1
-                    );
-
-
-                    renderizarGaleria(
-                        lista,
-                        galeriaId,
-                        contadorId
-                    );
-
-                }
-            );
-
-
-            bloco.appendChild(
-                img
-            );
-
-
-            bloco.appendChild(
-                remover
-            );
-
-
-            bloco.appendChild(
-                legenda
-            );
-
-
-            galeria.appendChild(
-                bloco
-            );
+            foto.legenda =
+                legenda.value;
 
         }
     );
 
 
+    bloco.appendChild(
+        controles
+    );
+
+
+    bloco.appendChild(
+        legenda
+    );
+
+
+    return bloco;
+
+}
+
+
+function atualizarContador(
+    lista,
+    contadorId
+) {
+
     el(contadorId).textContent =
-
         lista.length
-
         +
-
         (
             lista.length === 1
             ?
@@ -1474,6 +1631,117 @@ function renderizarGaleria(
 }
 
 
+/* Mostra as fotos no formulário já em pares, como sairão no relatório. */
+
+function renderizarFotos() {
+
+    const pares =
+        [];
+
+
+    const totalPares =
+        Math.max(
+            fotosAntes.length,
+            fotosDepois.length
+        );
+
+
+    for (
+        let i = 0;
+        i < totalPares;
+        i++
+    ) {
+
+        const bloco =
+            document.createElement(
+                "div"
+            );
+
+
+        bloco.className =
+            "par-fotos";
+
+
+        const titulo =
+            document.createElement(
+                "div"
+            );
+
+
+        titulo.className =
+            "par-titulo";
+
+
+        titulo.textContent =
+            "Par "
+            +
+            (i + 1);
+
+
+        const par =
+            document.createElement(
+                "div"
+            );
+
+
+        par.className =
+            "visualizacao-par";
+
+
+        par.appendChild(
+            criarFotoFormulario(
+                fotosAntes,
+                i,
+                "antes"
+            )
+        );
+
+
+        par.appendChild(
+            criarFotoFormulario(
+                fotosDepois,
+                i,
+                "depois"
+            )
+        );
+
+
+        bloco.appendChild(
+            titulo
+        );
+
+
+        bloco.appendChild(
+            par
+        );
+
+
+        pares.push(
+            bloco
+        );
+
+    }
+
+
+    el("paresFotos").replaceChildren(
+        ...pares
+    );
+
+
+    atualizarContador(
+        fotosAntes,
+        "contadorAntes"
+    );
+
+
+    atualizarContador(
+        fotosDepois,
+        "contadorDepois"
+    );
+
+}
+
+
 
 cameraAntes.addEventListener(
     "change",
@@ -1481,9 +1749,7 @@ cameraAntes.addEventListener(
 
         adicionarFotos(
             this,
-            fotosAntes,
-            "galeriaAntes",
-            "contadorAntes"
+            fotosAntes
         );
 
     }
@@ -1496,9 +1762,7 @@ galeriaAntesInput.addEventListener(
 
         adicionarFotos(
             this,
-            fotosAntes,
-            "galeriaAntes",
-            "contadorAntes"
+            fotosAntes
         );
 
     }
@@ -1511,9 +1775,7 @@ cameraDepois.addEventListener(
 
         adicionarFotos(
             this,
-            fotosDepois,
-            "galeriaDepois",
-            "contadorDepois"
+            fotosDepois
         );
 
     }
@@ -1526,13 +1788,91 @@ galeriaDepoisInput.addEventListener(
 
         adicionarFotos(
             this,
-            fotosDepois,
-            "galeriaDepois",
-            "contadorDepois"
+            fotosDepois
         );
 
     }
 );
+
+
+/* Data local no formato do campo de data: AAAA-MM-DD. */
+
+function dataParaCampo(
+    data
+) {
+
+    return (
+        String(
+            data.getFullYear()
+        )
+        .padStart(
+            4,
+            "0"
+        )
+        +
+        "-"
+        +
+        String(
+            data.getMonth() + 1
+        )
+        .padStart(
+            2,
+            "0"
+        )
+        +
+        "-"
+        +
+        String(
+            data.getDate()
+        )
+        .padStart(
+            2,
+            "0"
+        )
+    );
+
+}
+
+
+/*
+Relatórios salvos antes da versão 6.5 não têm data da inspeção:
+nesses casos, usa a data em que foram salvos.
+*/
+
+function obterDataInspecao(
+    relatorio
+) {
+
+    return (
+        relatorio.dados.dataInspecao
+        ||
+        dataParaCampo(
+            new Date(
+                relatorio.data
+            )
+        )
+    );
+
+}
+
+
+function formatarDataInspecao(
+    relatorio,
+    separador = "/"
+) {
+
+    return obterDataInspecao(
+        relatorio
+    )
+    .split(
+        "-"
+    )
+    .reverse()
+    .join(
+        separador
+    );
+
+}
 
 
 function obterDados() {
@@ -1553,6 +1893,9 @@ function obterDados() {
 
         empresa:
             empresa.value.trim(),
+
+        dataInspecao:
+            dataInspecao.value,
 
         descricao:
             descricao.value.trim()
@@ -1604,6 +1947,10 @@ btnSalvar.addEventListener(
             "Atualizando relatório..."
             :
             "Salvando novo relatório...";
+
+
+        btnSalvar.disabled =
+            true;
 
 
         try {
@@ -1718,7 +2065,14 @@ btnSalvar.addEventListener(
             else {
 
 
-                entrarModoNovo();
+                /*
+                Continua no mesmo relatório: salvar de novo
+                atualiza este registro em vez de criar uma cópia.
+                */
+
+                entrarModoEdicao(
+                    idSalvar
+                );
 
 
                 statusApp.textContent =
@@ -1744,6 +2098,12 @@ btnSalvar.addEventListener(
             alert(
                 "Não foi possível salvar o relatório."
             );
+
+        }
+        finally {
+
+            btnSalvar.disabled =
+                false;
 
         }
 
@@ -1898,11 +2258,12 @@ async function listarRelatorios() {
 
                         info.textContent =
 
-                            new Date(
-                                relatorio.data
-                            )
-                            .toLocaleString(
-                                "pt-BR"
+                            "Inspeção: "
+
+                            +
+
+                            formatarDataInspecao(
+                                relatorio
                             )
 
                             +
@@ -2200,6 +2561,12 @@ async function abrirRelatorio(
             relatorio.dados.empresa || "";
 
 
+        dataInspecao.value =
+            obterDataInspecao(
+                relatorio
+            );
+
+
         descricao.value =
             relatorio.dados.descricao || "";
 
@@ -2212,18 +2579,7 @@ async function abrirRelatorio(
             relatorio.fotosDepois || [];
 
 
-        renderizarGaleria(
-            fotosAntes,
-            "galeriaAntes",
-            "contadorAntes"
-        );
-
-
-        renderizarGaleria(
-            fotosDepois,
-            "galeriaDepois",
-            "contadorDepois"
-        );
+        renderizarFotos();
 
 
 
@@ -2586,12 +2942,9 @@ async function visualizarRelatorio(
 
 
     adicionarLinha(
-        "Data",
-        new Date(
-            relatorio.data
-        )
-        .toLocaleString(
-            "pt-BR"
+        "Data da inspeção",
+        formatarDataInspecao(
+            relatorio
         )
     );
 
@@ -3300,7 +3653,7 @@ async function baixarPDF(
             ],
 
             [
-                "Area",
+                "Área",
                 relatorio.dados.area
             ]
 
@@ -3330,12 +3683,9 @@ async function baixarPDF(
             ],
 
             [
-                "Data",
-                new Date(
-                    relatorio.data
-                )
-                .toLocaleString(
-                    "pt-BR"
+                "Data da inspeção",
+                formatarDataInspecao(
+                    relatorio
                 )
             ]
 
@@ -3349,7 +3699,7 @@ async function baixarPDF(
         /* DESCRIÇÃO */
 
         tituloSecao(
-            "DESCRICAO DA ATIVIDADE"
+            "DESCRIÇÃO DA ATIVIDADE"
         );
 
 
@@ -3673,7 +4023,7 @@ async function baixarPDF(
                         +
                         numero
                         +
-                        " nao pode ser processada.",
+                        " não pôde ser processada.",
                         x,
                         topoQuadro
                     );
@@ -3758,7 +4108,7 @@ async function baixarPDF(
         ) {
 
             tituloSecao(
-                "REGISTRO FOTOGRAFICO - ANTES E DEPOIS"
+                "REGISTRO FOTOGRÁFICO - ANTES E DEPOIS"
             );
 
 
@@ -3826,7 +4176,7 @@ async function baixarPDF(
             ) {
 
                 tituloSecao(
-                    "REGISTRO FOTOGRAFICO - ANTES E DEPOIS",
+                    "REGISTRO FOTOGRÁFICO - ANTES E DEPOIS",
                     alturaNecessaria
                 );
 
@@ -3899,7 +4249,7 @@ async function baixarPDF(
 
 
             pdf.text(
-                "Pagina "
+                "Página "
                 +
                 pagina
                 +
@@ -3918,36 +4268,6 @@ async function baixarPDF(
 
 
 
-        const data =
-            new Date(
-                relatorio.data
-            );
-
-
-        const dia =
-            String(
-                data.getDate()
-            )
-            .padStart(
-                2,
-                "0"
-            );
-
-
-        const mes =
-            String(
-                data.getMonth() + 1
-            )
-            .padStart(
-                2,
-                "0"
-            );
-
-
-        const ano =
-            data.getFullYear();
-
-
         const atividadeNome =
             limparNomeArquivo(
                 relatorio.dados.atividade
@@ -3963,15 +4283,10 @@ async function baixarPDF(
             +
             "_"
             +
-            dia
-            +
-            "-"
-            +
-            mes
-            +
-            "-"
-            +
-            ano
+            formatarDataInspecao(
+                relatorio,
+                "-"
+            )
             +
             ".pdf";
 
@@ -4273,6 +4588,12 @@ btnLimpar.addEventListener(
         formulario.reset();
 
 
+        dataInspecao.value =
+            dataParaCampo(
+                new Date()
+            );
+
+
         fotosAntes =
             [];
 
@@ -4292,18 +4613,7 @@ btnLimpar.addEventListener(
             null;
 
 
-        renderizarGaleria(
-            fotosAntes,
-            "galeriaAntes",
-            "contadorAntes"
-        );
-
-
-        renderizarGaleria(
-            fotosDepois,
-            "galeriaDepois",
-            "contadorDepois"
-        );
+        renderizarFotos();
 
 
         visualizador.style.display =
@@ -4358,6 +4668,12 @@ if (
 
 }
 
+
+
+dataInspecao.value =
+    dataParaCampo(
+        new Date()
+    );
 
 
 entrarModoNovo();
