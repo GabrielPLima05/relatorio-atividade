@@ -14,7 +14,7 @@ content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Relatório">
 
-<title>Relatório de Realização de Atividade</title>
+<title>Relatório de Inspeção de Segurança</title>
 
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icons/icon.png">
@@ -346,43 +346,93 @@ button {
     flex-wrap: wrap;
 }
 
+.visualizacao-dados {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 12px 0 20px;
+}
+
 .visualizacao-linha {
-    padding: 8px 0;
-    border-bottom: 1px solid #e5e7eb;
+    padding: 9px 11px;
+    background: #f3f6fa;
+    border: 1px solid #d8e0ea;
+    border-radius: 8px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
 }
 
 .visualizacao-linha strong {
+    display: block;
+    margin-bottom: 3px;
     color: #17365d;
+    font-size: 12px;
 }
 
 .visualizacao-descricao {
     white-space: pre-wrap;
     line-height: 1.5;
+    margin-bottom: 20px;
+    overflow-wrap: anywhere;
 }
 
-.visualizacao-fotos {
+/* Cada par mostra o ANTES e o DEPOIS lado a lado, inclusive no celular. */
+
+.visualizacao-par {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 10px;
-    margin-top: 10px;
+    margin-top: 12px;
 }
 
 .visualizacao-foto {
+    min-width: 0;
     border: 1px solid #d8e0ea;
     border-radius: 8px;
-    padding: 6px;
+    overflow: hidden;
 }
 
-.visualizacao-foto img {
+.visualizacao-etiqueta {
+    padding: 6px;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.visualizacao-etiqueta.antes {
+    background: #7a4e00;
+}
+
+.visualizacao-etiqueta.depois {
+    background: #146c43;
+}
+
+/* Quadro de tamanho fixo: a foto aparece inteira, sem corte. */
+
+.visualizacao-quadro {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 82 / 64;
+    background: #f3f6fa;
+    color: #667085;
+    font-size: 12px;
+    text-align: center;
+}
+
+.visualizacao-quadro img {
+    display: block;
     width: 100%;
-    max-height: 350px;
+    height: 100%;
     object-fit: contain;
 }
 
-.visualizacao-foto div {
-    padding: 6px;
+.visualizacao-legenda {
+    padding: 7px;
     font-size: 13px;
     text-align: center;
+    overflow-wrap: anywhere;
 }
 
 
@@ -408,8 +458,7 @@ button {
 
 @media (max-width: 500px) {
 
-    .acoes-fotos,
-    .visualizacao-fotos {
+    .acoes-fotos {
         grid-template-columns: 1fr;
     }
 
@@ -430,7 +479,7 @@ button {
 <section class="cabecalho">
 
 <h1>
-RELATÓRIO DE REALIZAÇÃO DE ATIVIDADE
+RELATÓRIO DE INSPEÇÃO DE SEGURANÇA
 </h1>
 
 <p>
@@ -448,7 +497,7 @@ class="novo">
 </div>
 
 <div class="versao">
-Versão 6.3
+Versão 6.4
 </div>
 
 </section>
@@ -722,12 +771,12 @@ class="btn-excluir">
 
 <div class="rodape">
 
-Relatório de Realização de Atividade
+Relatório de Inspeção de Segurança
 
 <br>
 
 <strong>
-Versão 6.3
+Versão 6.4
 </strong>
 
 </div>
@@ -2225,64 +2274,61 @@ async function abrirRelatorio(
 
 
 
-async function criarFotosVisualizacao(
-    fotos
+function criarFotoVisualizacao(
+    foto,
+    numero,
+    tipo
 ) {
 
-    const container =
+    const bloco =
         document.createElement(
             "div"
         );
 
 
-    container.className =
-        "visualizacao-fotos";
+    bloco.className =
+        "visualizacao-foto";
 
 
-    if (
-        !fotos ||
-        fotos.length === 0
-    ) {
-
-        const vazio =
-            document.createElement(
-                "p"
-            );
-
-
-        vazio.textContent =
-            "Nenhuma foto registrada.";
-
-
-        container.appendChild(
-            vazio
+    const etiqueta =
+        document.createElement(
+            "div"
         );
 
 
-        return container;
+    etiqueta.className =
+        "visualizacao-etiqueta "
+        +
+        tipo;
 
-    }
+
+    etiqueta.textContent =
+        tipo.toUpperCase();
 
 
-    for (
-        let i = 0;
-        i < fotos.length;
-        i++
+    const quadro =
+        document.createElement(
+            "div"
+        );
+
+
+    quadro.className =
+        "visualizacao-quadro";
+
+
+    const legenda =
+        document.createElement(
+            "div"
+        );
+
+
+    legenda.className =
+        "visualizacao-legenda";
+
+
+    if (
+        foto
     ) {
-
-        const foto =
-            fotos[i];
-
-
-        const bloco =
-            document.createElement(
-                "div"
-            );
-
-
-        bloco.className =
-            "visualizacao-foto";
-
 
         const img =
             document.createElement(
@@ -2296,8 +2342,16 @@ async function criarFotosVisualizacao(
             );
 
 
-        img.src =
-            url;
+        legenda.textContent =
+            foto.legenda
+            ||
+            "Foto "
+            +
+            numero;
+
+
+        img.alt =
+            legenda.textContent;
 
 
         img.onload =
@@ -2310,32 +2364,115 @@ async function criarFotosVisualizacao(
             };
 
 
-        const legenda =
+        img.src =
+            url;
+
+
+        quadro.appendChild(
+            img
+        );
+
+    }
+    else {
+
+        quadro.textContent =
+            "Sem foto";
+
+    }
+
+
+    bloco.appendChild(
+        etiqueta
+    );
+
+
+    bloco.appendChild(
+        quadro
+    );
+
+
+    bloco.appendChild(
+        legenda
+    );
+
+
+    return bloco;
+
+}
+
+
+/*
+Monta os pares pela ordem das fotos:
+a 1ª de ANTES com a 1ª de DEPOIS, e assim por diante.
+*/
+
+function criarComparativoVisualizacao(
+    antes,
+    depois
+) {
+
+    const container =
+        document.createElement(
+            "div"
+        );
+
+
+    const totalPares =
+        Math.max(
+            antes.length,
+            depois.length
+        );
+
+
+    if (
+        totalPares === 0
+    ) {
+
+        container.textContent =
+            "Nenhuma foto registrada.";
+
+
+        return container;
+
+    }
+
+
+    for (
+        let i = 0;
+        i < totalPares;
+        i++
+    ) {
+
+        const par =
             document.createElement(
                 "div"
             );
 
 
-        legenda.textContent =
-            foto.legenda
-            ||
-            "Foto "
-            +
-            (i + 1);
+        par.className =
+            "visualizacao-par";
 
 
-        bloco.appendChild(
-            img
+        par.appendChild(
+            criarFotoVisualizacao(
+                antes[i],
+                i + 1,
+                "antes"
+            )
         );
 
 
-        bloco.appendChild(
-            legenda
+        par.appendChild(
+            criarFotoVisualizacao(
+                depois[i],
+                i + 1,
+                "depois"
+            )
         );
 
 
         container.appendChild(
-            bloco
+            par
         );
 
     }
@@ -2357,6 +2494,21 @@ async function visualizarRelatorio(
 
     const dados =
         relatorio.dados;
+
+
+    const quadroDados =
+        document.createElement(
+            "div"
+        );
+
+
+    quadroDados.className =
+        "visualizacao-dados";
+
+
+    conteudoVisualizacao.appendChild(
+        quadroDados
+    );
 
 
     function adicionarLinha(
@@ -2381,7 +2533,7 @@ async function visualizarRelatorio(
 
 
         strong.textContent =
-            titulo + ": ";
+            titulo;
 
 
         linha.appendChild(
@@ -2396,7 +2548,7 @@ async function visualizarRelatorio(
         );
 
 
-        conteudoVisualizacao.appendChild(
+        quadroDados.appendChild(
             linha
         );
 
@@ -2478,45 +2630,24 @@ async function visualizarRelatorio(
     );
 
 
-    const tituloAntes =
+    const tituloFotos =
         document.createElement(
             "h2"
         );
 
 
-    tituloAntes.textContent =
-        "Imagens Antes";
+    tituloFotos.textContent =
+        "Imagens Antes e Depois";
 
 
     conteudoVisualizacao.appendChild(
-        tituloAntes
+        tituloFotos
     );
 
 
     conteudoVisualizacao.appendChild(
-        await criarFotosVisualizacao(
-            relatorio.fotosAntes || []
-        )
-    );
-
-
-    const tituloDepois =
-        document.createElement(
-            "h2"
-        );
-
-
-    tituloDepois.textContent =
-        "Imagens Depois";
-
-
-    conteudoVisualizacao.appendChild(
-        tituloDepois
-    );
-
-
-    conteudoVisualizacao.appendChild(
-        await criarFotosVisualizacao(
+        criarComparativoVisualizacao(
+            relatorio.fotosAntes || [],
             relatorio.fotosDepois || []
         )
     );
@@ -2901,12 +3032,34 @@ async function baixarPDF(
         }
 
 
+        /*
+        alturaConteudo reserva espaço para o início da seção,
+        para o título não ficar sozinho no fim da página.
+        */
+
         function tituloSecao(
-            texto
+            texto,
+            alturaConteudo = 6
         ) {
 
             verificarPagina(
-                16
+                13 + alturaConteudo
+            );
+
+
+            pdf.setFillColor(
+                230,
+                238,
+                248
+            );
+
+
+            pdf.rect(
+                margemEsquerda,
+                y,
+                larguraUtil,
+                8,
+                "F"
             );
 
 
@@ -2917,63 +3070,45 @@ async function baixarPDF(
 
 
             pdf.setFontSize(
-                13
+                11
+            );
+
+
+            pdf.setTextColor(
+                23,
+                54,
+                93
             );
 
 
             pdf.text(
                 texto,
-                margemEsquerda,
-                y
+                margemEsquerda + 3,
+                y + 5.5
+            );
+
+
+            pdf.setTextColor(
+                31,
+                41,
+                55
             );
 
 
             y +=
-                3;
-
-
-            pdf.line(
-                margemEsquerda,
-                y,
-                larguraPagina
-                -
-                margemDireita,
-                y
-            );
-
-
-            y +=
-                8;
+                13;
 
         }
 
 
-        function adicionarCampo(
-            titulo,
-            valor
+        /* Cada linha da tabela recebe dois campos: [titulo, valor]. */
+
+        function adicionarLinhaCampos(
+            campos
         ) {
 
-            verificarPagina(
-                14
-            );
-
-
-            pdf.setFont(
-                "helvetica",
-                "bold"
-            );
-
-
-            pdf.setFontSize(
-                10
-            );
-
-
-            pdf.text(
-                titulo + ":",
-                margemEsquerda,
-                y
-            );
+            const larguraCelula =
+                larguraUtil / 2;
 
 
             pdf.setFont(
@@ -2982,36 +3117,145 @@ async function baixarPDF(
             );
 
 
-            const texto =
-                String(
-                    valor || "—"
+            pdf.setFontSize(
+                10
+            );
+
+
+            const textos =
+                campos.map(
+                    campo =>
+                        pdf.splitTextToSize(
+                            String(
+                                campo[1] || "—"
+                            ),
+                            larguraCelula - 6
+                        )
                 );
 
 
-            const linhas =
-                pdf.splitTextToSize(
-                    texto,
-                    larguraUtil - 38
-                );
+            const alturaLinha =
+                9
+                +
+                Math.max(
+                    ...textos.map(
+                        linhas =>
+                            linhas.length
+                    )
+                )
+                *
+                4.5;
 
 
-            pdf.text(
-                linhas,
-                margemEsquerda + 38,
-                y
+            verificarPagina(
+                alturaLinha
+            );
+
+
+            pdf.setDrawColor(
+                199,
+                208,
+                219
+            );
+
+
+            campos.forEach(
+                (campo, i) => {
+
+                    const x =
+                        margemEsquerda
+                        +
+                        i * larguraCelula;
+
+
+                    pdf.rect(
+                        x,
+                        y,
+                        larguraCelula,
+                        alturaLinha
+                    );
+
+
+                    pdf.setFont(
+                        "helvetica",
+                        "bold"
+                    );
+
+
+                    pdf.setFontSize(
+                        8
+                    );
+
+
+                    pdf.setTextColor(
+                        23,
+                        54,
+                        93
+                    );
+
+
+                    pdf.text(
+                        campo[0],
+                        x + 3,
+                        y + 5
+                    );
+
+
+                    pdf.setFont(
+                        "helvetica",
+                        "normal"
+                    );
+
+
+                    pdf.setFontSize(
+                        10
+                    );
+
+
+                    pdf.setTextColor(
+                        31,
+                        41,
+                        55
+                    );
+
+
+                    pdf.text(
+                        textos[i],
+                        x + 3,
+                        y + 10,
+                        {
+                            lineHeightFactor:
+                                1.27
+                        }
+                    );
+
+                }
             );
 
 
             y +=
-                Math.max(
-                    7,
-                    linhas.length * 5
-                );
+                alturaLinha;
 
         }
 
 
         /* CABEÇALHO */
+
+        pdf.setFillColor(
+            23,
+            54,
+            93
+        );
+
+
+        pdf.rect(
+            margemEsquerda,
+            y,
+            larguraUtil,
+            16,
+            "F"
+        );
+
 
         pdf.setFont(
             "helvetica",
@@ -3024,21 +3268,17 @@ async function baixarPDF(
         );
 
 
-        const tituloPrincipal =
-            "RELATORIO DE REALIZACAO DE ATIVIDADE";
-
-
-        const linhasTitulo =
-            pdf.splitTextToSize(
-                tituloPrincipal,
-                larguraUtil
-            );
+        pdf.setTextColor(
+            255,
+            255,
+            255
+        );
 
 
         pdf.text(
-            linhasTitulo,
+            "RELATÓRIO DE INSPEÇÃO DE SEGURANÇA",
             larguraPagina / 2,
-            y,
+            y + 10,
             {
                 align:
                     "center"
@@ -3047,52 +3287,63 @@ async function baixarPDF(
 
 
         y +=
-            linhasTitulo.length * 7
-            +
-            7;
+            21;
 
 
         /* DADOS */
 
-        adicionarCampo(
-            "Nome",
-            relatorio.dados.nome
-        );
+        adicionarLinhaCampos([
+
+            [
+                "Nome",
+                relatorio.dados.nome
+            ],
+
+            [
+                "Area",
+                relatorio.dados.area
+            ]
+
+        ]);
 
 
-        adicionarCampo(
-            "Area",
-            relatorio.dados.area
-        );
+        adicionarLinhaCampos([
+
+            [
+                "Atividade",
+                relatorio.dados.atividade
+            ],
+
+            [
+                "Contato",
+                relatorio.dados.contato
+            ]
+
+        ]);
 
 
-        adicionarCampo(
-            "Atividade",
-            relatorio.dados.atividade
-        );
+        adicionarLinhaCampos([
+
+            [
+                "Empresa",
+                relatorio.dados.empresa
+            ],
+
+            [
+                "Data",
+                new Date(
+                    relatorio.data
+                )
+                .toLocaleString(
+                    "pt-BR"
+                )
+            ]
+
+        ]);
 
 
-        adicionarCampo(
-            "Contato",
-            relatorio.dados.contato
-        );
-
-
-        adicionarCampo(
-            "Empresa",
-            relatorio.dados.empresa
-        );
-
-
-        adicionarCampo(
-            "Data",
-            new Date(
-                relatorio.data
-            )
-            .toLocaleString(
-                "pt-BR"
-            )
-        );
+        y +=
+            6;
 
 
         /* DESCRIÇÃO */
@@ -3152,78 +3403,219 @@ async function baixarPDF(
 
 
 
-        async function adicionarGrupoFotos(
-            titulo,
-            fotos
+        /*
+        REGISTRO FOTOGRÁFICO
+
+        ANTES à esquerda e DEPOIS à direita, em pares pela ordem das fotos.
+        Todas usam um quadro do mesmo tamanho e aparecem inteiras, sem corte.
+        */
+
+        const espacoColunas =
+            6;
+
+
+        const larguraQuadro =
+            (
+                larguraUtil
+                -
+                espacoColunas
+            )
+            /
+            2;
+
+
+        const alturaQuadro =
+            64;
+
+
+        const alturaEtiqueta =
+            6;
+
+
+        function linhasLegendaFoto(
+            foto,
+            numero
         ) {
 
-            tituloSecao(
-                titulo
-            );
-
-
             if (
-                !fotos ||
-                fotos.length === 0
+                !foto
             ) {
 
-                pdf.setFont(
-                    "helvetica",
-                    "normal"
-                );
-
-
-                pdf.setFontSize(
-                    10
-                );
-
-
-                pdf.text(
-                    "Nenhuma foto registrada.",
-                    margemEsquerda,
-                    y
-                );
-
-
-                y +=
-                    10;
-
-
-                return;
+                return [];
 
             }
 
 
-            for (
-                let i = 0;
-                i < fotos.length;
-                i++
+            pdf.setFont(
+                "helvetica",
+                "italic"
+            );
+
+
+            pdf.setFontSize(
+                9
+            );
+
+
+            return pdf.splitTextToSize(
+                String(
+                    foto.legenda
+                    ||
+                    "Foto "
+                    +
+                    numero
+                ),
+                larguraQuadro - 2
+            );
+
+        }
+
+
+        function alturaPar(
+            legendas
+        ) {
+
+            return (
+                alturaEtiqueta
+                +
+                alturaQuadro
+                +
+                Math.max(
+                    ...legendas.map(
+                        linhas =>
+                            linhas.length
+                    )
+                )
+                *
+                4
+                +
+                3
+            );
+
+        }
+
+
+        function textoNoQuadro(
+            texto,
+            x,
+            topoQuadro
+        ) {
+
+            pdf.setFont(
+                "helvetica",
+                "italic"
+            );
+
+
+            pdf.setFontSize(
+                9
+            );
+
+
+            pdf.setTextColor(
+                102,
+                112,
+                133
+            );
+
+
+            pdf.text(
+                texto,
+                x + larguraQuadro / 2,
+                topoQuadro + alturaQuadro / 2,
+                {
+                    align:
+                        "center"
+                }
+            );
+
+        }
+
+
+        async function desenharFoto(
+            foto,
+            numero,
+            titulo,
+            cor,
+            x,
+            linhasLegenda
+        ) {
+
+            const topoQuadro =
+                y + alturaEtiqueta;
+
+
+            pdf.setFillColor(
+                ...cor
+            );
+
+
+            pdf.rect(
+                x,
+                y,
+                larguraQuadro,
+                alturaEtiqueta,
+                "F"
+            );
+
+
+            pdf.setFont(
+                "helvetica",
+                "bold"
+            );
+
+
+            pdf.setFontSize(
+                9
+            );
+
+
+            pdf.setTextColor(
+                255,
+                255,
+                255
+            );
+
+
+            pdf.text(
+                titulo,
+                x + larguraQuadro / 2,
+                y + 4.2,
+                {
+                    align:
+                        "center"
+                }
+            );
+
+
+            pdf.setFillColor(
+                243,
+                246,
+                250
+            );
+
+
+            pdf.rect(
+                x,
+                topoQuadro,
+                larguraQuadro,
+                alturaQuadro,
+                "F"
+            );
+
+
+            if (
+                !foto
             ) {
 
-                const foto =
-                    fotos[i];
+                textoNoQuadro(
+                    "Sem foto",
+                    x,
+                    topoQuadro
+                );
 
-
-                statusApp.textContent =
-
-                    "Processando foto "
-
-                    +
-
-                    (i + 1)
-
-                    +
-
-                    " de "
-
-                    +
-
-                    fotos.length
-
-                    +
-
-                    "...";
-
+            }
+            else {
 
                 try {
 
@@ -3233,18 +3625,10 @@ async function baixarPDF(
                         );
 
 
-                    const larguraMax =
-                        larguraUtil;
-
-
-                    const alturaMax =
-                        100;
-
-
                     const escala =
                         Math.min(
-                            larguraMax / imagem.largura,
-                            alturaMax / imagem.altura
+                            larguraQuadro / imagem.largura,
+                            alturaQuadro / imagem.altura
                         );
 
 
@@ -3260,94 +3644,18 @@ async function baixarPDF(
                         escala;
 
 
-                    const legenda =
-                        String(
-                            foto.legenda
-                            ||
-                            (
-                                "Foto "
-                                +
-                                (i + 1)
-                            )
-                        );
-
-
-                    const linhasLegenda =
-                        pdf.splitTextToSize(
-                            legenda,
-                            larguraUtil
-                        );
-
-
-                    const alturaLegenda =
-                        linhasLegenda.length
-                        *
-                        5;
-
-
-                    verificarPagina(
-                        alturaFoto
-                        +
-                        alturaLegenda
-                        +
-                        15
-                    );
-
-
-                    const xFoto =
-                        margemEsquerda
-                        +
-                        (
-                            larguraUtil
-                            -
-                            larguraFoto
-                        )
-                        /
-                        2;
-
-
                     pdf.addImage(
                         imagem.data,
                         "JPEG",
-                        xFoto,
-                        y,
+                        x
+                        +
+                        (larguraQuadro - larguraFoto) / 2,
+                        topoQuadro
+                        +
+                        (alturaQuadro - alturaFoto) / 2,
                         larguraFoto,
                         alturaFoto
                     );
-
-
-                    y +=
-                        alturaFoto
-                        +
-                        5;
-
-
-                    pdf.setFont(
-                        "helvetica",
-                        "italic"
-                    );
-
-
-                    pdf.setFontSize(
-                        9
-                    );
-
-
-                    pdf.text(
-                        linhasLegenda,
-                        larguraPagina / 2,
-                        y,
-                        {
-                            align:
-                                "center"
-                        }
-                    );
-
-
-                    y +=
-                        alturaLegenda
-                        +
-                        8;
 
                 }
                 catch (erroFoto) {
@@ -3355,58 +3663,211 @@ async function baixarPDF(
                     console.error(
                         "Erro na foto "
                         +
-                        (i + 1),
+                        numero,
                         erroFoto
                     );
 
 
-                    verificarPagina(
-                        10
-                    );
-
-
-                    pdf.setFont(
-                        "helvetica",
-                        "italic"
-                    );
-
-
-                    pdf.setFontSize(
-                        9
-                    );
-
-
-                    pdf.text(
+                    textoNoQuadro(
                         "Foto "
                         +
-                        (i + 1)
+                        numero
                         +
                         " nao pode ser processada.",
-                        margemEsquerda,
-                        y
+                        x,
+                        topoQuadro
                     );
 
-
-                    y +=
-                        8;
-
                 }
+
+            }
+
+
+            pdf.setDrawColor(
+                199,
+                208,
+                219
+            );
+
+
+            pdf.rect(
+                x,
+                topoQuadro,
+                larguraQuadro,
+                alturaQuadro
+            );
+
+
+            pdf.setFont(
+                "helvetica",
+                "italic"
+            );
+
+
+            pdf.setFontSize(
+                9
+            );
+
+
+            pdf.setTextColor(
+                31,
+                41,
+                55
+            );
+
+
+            if (
+                linhasLegenda.length > 0
+            ) {
+
+                pdf.text(
+                    linhasLegenda,
+                    x + larguraQuadro / 2,
+                    topoQuadro + alturaQuadro + 4.5,
+                    {
+                        align:
+                            "center",
+
+                        lineHeightFactor:
+                            1.26
+                    }
+                );
 
             }
 
         }
 
 
-        await adicionarGrupoFotos(
-            "REGISTRO FOTOGRAFICO - ANTES",
-            relatorio.fotosAntes || []
-        );
+        const listaAntes =
+            relatorio.fotosAntes || [];
 
 
-        await adicionarGrupoFotos(
-            "REGISTRO FOTOGRAFICO - DEPOIS",
-            relatorio.fotosDepois || []
-        );
+        const listaDepois =
+            relatorio.fotosDepois || [];
+
+
+        const totalPares =
+            Math.max(
+                listaAntes.length,
+                listaDepois.length
+            );
+
+
+        if (
+            totalPares === 0
+        ) {
+
+            tituloSecao(
+                "REGISTRO FOTOGRAFICO - ANTES E DEPOIS"
+            );
+
+
+            pdf.setFont(
+                "helvetica",
+                "normal"
+            );
+
+
+            pdf.setFontSize(
+                10
+            );
+
+
+            pdf.text(
+                "Nenhuma foto registrada.",
+                margemEsquerda,
+                y
+            );
+
+        }
+
+
+        for (
+            let i = 0;
+            i < totalPares;
+            i++
+        ) {
+
+            statusApp.textContent =
+                "Processando fotos "
+                +
+                (i + 1)
+                +
+                " de "
+                +
+                totalPares
+                +
+                "...";
+
+
+            const legendas = [
+
+                linhasLegendaFoto(
+                    listaAntes[i],
+                    i + 1
+                ),
+
+                linhasLegendaFoto(
+                    listaDepois[i],
+                    i + 1
+                )
+
+            ];
+
+
+            const alturaNecessaria =
+                alturaPar(
+                    legendas
+                );
+
+
+            if (
+                i === 0
+            ) {
+
+                tituloSecao(
+                    "REGISTRO FOTOGRAFICO - ANTES E DEPOIS",
+                    alturaNecessaria
+                );
+
+            }
+
+
+            verificarPagina(
+                alturaNecessaria
+            );
+
+
+            await desenharFoto(
+                listaAntes[i],
+                i + 1,
+                "ANTES",
+                [122, 78, 0],
+                margemEsquerda,
+                legendas[0]
+            );
+
+
+            await desenharFoto(
+                listaDepois[i],
+                i + 1,
+                "DEPOIS",
+                [20, 108, 67],
+                margemEsquerda
+                +
+                larguraQuadro
+                +
+                espacoColunas,
+                legendas[1]
+            );
+
+
+            y +=
+                alturaNecessaria
+                +
+                5;
+
+        }
 
 
         /* PAGINAÇÃO */
