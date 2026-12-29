@@ -1,5 +1,5 @@
 const CACHE_NAME =
-    "relatorio-atividade-v6-5";
+    "relatorio-atividade-v6-6";
 
 
 const ARQUIVOS_OFFLINE = [
